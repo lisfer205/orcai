@@ -380,3 +380,4 @@ input.qtd { width: 7rem !important; }
 }
 .tabela-itens td.nome { min-width: 280px; }
 .chips { margin-bottom: .6rem; }
+.login-tema { position: fixed; top: .75rem; right: .75rem; }
