@@ -1,0 +1,11 @@
+# Só o que difere do padrão do Supabase. Enviado com: supabase config push
+project_id = "orcai"
+
+[auth]
+site_url = "https://lisfer205.github.io/orcai/"
+minimum_password_length = 6
+
+[auth.email]
+# O login usa um e-mail interno que não existe: não há como confirmar.
+# Conta sem linha em "usuarios" não vê nada.
+enable_confirmations = false

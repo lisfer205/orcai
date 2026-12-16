@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+# dados da empresa (preços, obras, salários, planilhas) NUNCA vão para o repositório público
+dados/
+*.xlsx
+*.xlsm
+*.csv
+*.pkl
+supabase/.temp
+__pycache__/
