@@ -24,6 +24,9 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 // '2026-11-01' → 'nov/26'
 export const mesAno = iso => (iso ? `${MESES[+iso.slice(5, 7) - 1]}/${iso.slice(2, 4)}` : '—')
 
+// ('2026-11-01', 3) → '2027-02-01'
+export const somarMeses = (iso, n) => new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 10)
+
 // número digitado em português → texto que o banco entende sem dúvida (12,5)
 export const paraTexto = v => (v == null ? '' : String(v).replace('.', ','))
 
@@ -48,11 +51,15 @@ export const SITUACOES = { a_fazer: 'A fazer', fazendo: 'Fazendo', pronta: 'Pron
 
 // O que cada pendência quer dizer e como resolver
 export const PROBLEMAS = {
-  sem_preco:          { nome: 'Sem preço',                    curto: 'sem preço',       como: 'O insumo não tem preço na base. Enquanto isso, ele soma R$ 0,00.', grave: true },
-  sem_quantidade:     { nome: 'Sem quantidade',               curto: 'sem quantidade',  como: 'Preencha a quantidade ou exclua o item.', grave: true },
-  quantidade_zero:    { nome: 'Quantidade zero',              curto: 'quantidade zero', como: 'Confirme a quantidade ou exclua o item.', grave: true },
+  sem_preco:          { nome: 'Sem preço',                    curto: 'sem preço',       como: 'O insumo ou serviço não tem preço na base. Enquanto isso, ele soma R$ 0,00.', grave: true },
+  sem_quantidade:     { nome: 'Sem quantidade',               curto: 'sem quantidade',  como: 'Preencha a quantidade ou exclua a linha.', grave: true },
+  quantidade_zero:    { nome: 'Quantidade zero',              curto: 'quantidade zero', como: 'Confirme a quantidade ou exclua a linha.', grave: true },
   sem_multiplicador:  { nome: 'Sem multiplicador',            curto: 'sem multiplicador', como: 'Escolha quantas vezes a subapropriação se repete.', grave: true },
   multiplicador_zero: { nome: 'Multiplicador zero',           curto: 'multiplicador zero', como: 'O parâmetro usado está com 0 em Dados da obra.', grave: true },
+  sem_horas:          { nome: 'Tarefa sem horas',             curto: 'sem horas',       como: 'Lance as horas no histograma, troque para preço por serviço ou exclua a tarefa. Hoje ela soma R$ 0,00.', grave: true },
+  sem_salario:        { nome: 'Função sem salário',           curto: 'sem salário',     como: 'Há horas de uma função sem salário. Preencha em Mão de obra, Funções e encargos.', grave: true },
+  equipe_sem_horas:   { nome: 'Equipe sem horas',             curto: 'sem horas',       como: 'Há pessoas na equipe e nenhuma hora lançada: o custo delas não entra em nenhuma tarefa.', grave: true },
+  equipe_menor:       { nome: 'Equipe menor que o necessário', curto: 'equipe menor',   como: 'A equipe ajustada à mão tem menos gente do que as horas pedem nestes meses.' },
   insumo_inativo:     { nome: 'Insumo desativado',            curto: 'desativado',      como: 'Troque por um insumo ativo da base.' },
   sem_codigo:         { nome: 'Insumo fora da base',          curto: 'fora da base',    como: 'Veio de planilha com um nome que não existe na base. O valor está certo; falta ligar ao insumo.' },
   sub_vazia:          { nome: 'Subapropriação vazia',         curto: 'vazia',           como: 'Lance os itens ou exclua a subapropriação.' },

@@ -6,6 +6,7 @@ import { brl, brl0, mesAno, num } from '../lib/util'
 import Levantamento from './Levantamento'
 import DadosObra from './DadosObra'
 import Pendencias from './Pendencias'
+import MaoDeObra from './MaoDeObra'
 
 export default function Obra() {
   const { id } = useParams()
@@ -36,7 +37,8 @@ export default function Obra() {
         </div>
         <dl className="numeros">
           <div><dt>Material</dt><dd>{brl0(rev.material)}</dd></div>
-          <div><dt>Serviço</dt><dd>{brl0(rev.servico)}</dd></div>
+          <div><dt title="Contratos, taxas e verbas de serviço">Serviço</dt><dd>{brl0(rev.servico)}</dd></div>
+          <div><dt title="Equipe própria e preço por serviço">Mão de obra</dt><dd>{brl0(rev.mao_obra)}</dd></div>
           {rev.area_construida > 0 && <div><dt>Por m²</dt><dd>R$ {num(rev.total / rev.area_construida, 0)}</dd></div>}
           {rev.aptos > 0 && <div><dt>Por apto</dt><dd>{brl0(rev.total / rev.aptos)}</dd></div>}
           <div className="forte"><dt>Total</dt><dd title={brl(rev.total)}>{brl0(rev.total)}</dd></div>
@@ -44,12 +46,14 @@ export default function Obra() {
       </div>
       <nav className="abas">
         <NavLink to={`/obras/${id}/levantamento`}>Levantamento</NavLink>
+        <NavLink to={`/obras/${id}/mao-de-obra`}>Mão de obra</NavLink>
         <NavLink to={`/obras/${id}/dados`}>Dados da obra</NavLink>
         <NavLink to={`/obras/${id}/pendencias`}>Pendências {rev.pendencias > 0 && <span className="contador">{num(rev.pendencias, 0)}</span>}</NavLink>
       </nav>
       <Routes>
         <Route path="levantamento" element={<Levantamento rev={rev} aoMudar={recarregar} />} />
         <Route path="levantamento/:apr" element={<Levantamento rev={rev} aoMudar={recarregar} />} />
+        <Route path="mao-de-obra" element={<MaoDeObra rev={rev} aoMudar={recarregar} />} />
         <Route path="dados" element={<DadosObra rev={rev} aoMudar={recarregar} />} />
         <Route path="pendencias" element={<Pendencias rev={rev} />} />
         <Route path="*" element={<Navigate to={`/obras/${id}/levantamento`} replace />} />

@@ -5,18 +5,21 @@ import { useAuth } from '../lib/auth'
 import { carregarInsumos, useInsumos } from '../lib/base'
 import { brl, mesAno, normalizar, num, paraNumero, paraTexto, pct, porNumero } from '../lib/util'
 import { BotaoIcone, Chave, Janela } from '../components/ui'
+import Cadastro from '../components/Cadastro'
 
-const ABAS = { insumos: 'Insumos', incc: 'INCC', padrao: 'Apropriações padrão' }
+const ABAS = { insumos: 'Insumos', servicos: 'Serviços', funcoes: 'Funções', incc: 'INCC', padrao: 'Apropriações padrão', tarefas: 'Tarefas padrão' }
+const PARTES = { insumos: Insumos, servicos: Servicos, funcoes: FuncoesPadrao, incc: Incc, padrao: Padrao, tarefas: TarefasPadrao }
 
 export default function Base() {
   const [aba, setAba] = useState('insumos')
+  const Parte = PARTES[aba]
   return (
     <>
       <div className="titulo-linha">
         <h2>Base de preços</h2>
-        <div className="segmentos">{Object.entries(ABAS).map(([k, v]) => <button type="button" key={k} className={aba === k ? 'ligado' : ''} onClick={() => setAba(k)}>{v}</button>)}</div>
+        <div className="segmentos rola">{Object.entries(ABAS).map(([k, v]) => <button type="button" key={k} className={aba === k ? 'ligado' : ''} onClick={() => setAba(k)}>{v}</button>)}</div>
       </div>
-      {aba === 'insumos' ? <Insumos /> : aba === 'incc' ? <Incc /> : <Padrao />}
+      <Parte />
     </>
   )
 }
@@ -215,5 +218,61 @@ function EditarPadrao({ a, disciplinas, params, aoFechar, aoSalvar }) {
         <button>Salvar</button>
       </form>
     </Janela>
+  )
+}
+
+function Servicos() {
+  const { pode } = useAuth()
+  const [meses, setMeses] = useState(null)
+  useEffect(() => { supabase.from('incc').select('mes').order('mes', { ascending: false }).then(({ data }) => setMeses((data ?? []).map(m => ({ id: m.mes, nome: mesAno(m.mes) })))) }, [])
+  if (!meses) return <p>Carregando…</p>
+  return (
+    <Cadastro tabela="servicos" edita={pode('cad_base')} rotuloNovo="Novo serviço" titulo="Serviço" novo={{ ativo: true, mes_preco: meses[0]?.id }}
+      explica="Preços de mão de obra por serviço, para as tarefas que não usam o histograma."
+      aviso="Mudar o preço recalcula todas as obras em edição que usam este serviço."
+      ajustar={d => ({ ...d, mes_preco: d.preco ? d.mes_preco : null, preco: d.preco || null })}
+      campos={[
+        { chave: 'nome', nome: 'Serviço', obrigatorio: true, largo: true },
+        { chave: 'unidade', nome: 'O que se conta', obrigatorio: true, dica: 'PAVIMENTO, M³ ESCAVADO…' },
+        { chave: 'preco', nome: 'Preço (R$)', tipo: 'numero', dica: 'Vazio = sem preço', mostra: s => (s.preco ? num(s.preco) : <span className="selo grave">sem preço</span>) },
+        { chave: 'mes_preco', nome: 'Preço de', tipo: 'escolha', opcoes: meses },
+      ]} />
+  )
+}
+
+function FuncoesPadrao() {
+  const { pode } = useAuth()
+  return (
+    <Cadastro tabela="funcoes_padrao" ordem="ordem" edita={pode('cad_base')} rotuloNovo="Nova função" titulo="Função" novo={{ ativo: true, encargos: 1.8, ordem: 99 }}
+      explica="Toda obra nova nasce com estas funções. Mudar aqui não altera obras já criadas: nelas, o salário e os encargos ficam em Mão de obra."
+      campos={[
+        { chave: 'nome', nome: 'Função', obrigatorio: true, largo: true },
+        { chave: 'salario', nome: 'Salário (R$)', tipo: 'numero', mostra: f => (f.salario ? num(f.salario) : <span className="selo grave">sem salário</span>) },
+        { chave: 'encargos', nome: 'Encargos (PIV)', tipo: 'numero', obrigatorio: true, dica: '1,80 = salário + 80%', mostra: f => num(f.encargos, 4) },
+        { chave: 'ordem', nome: 'Ordem na lista', tipo: 'numero', obrigatorio: true, soJanela: true },
+      ]} />
+  )
+}
+
+function TarefasPadrao() {
+  const { pode } = useAuth()
+  const [aprs, setAprs] = useState(null)
+  const [unidades, setUnidades] = useState([])
+  useEffect(() => {
+    Promise.all([supabase.from('apropriacoes_padrao').select('id,numero,nome'), supabase.from('parametros_padrao').select('nome').order('nome')]).then(([a, p]) => {
+      setUnidades((p.data ?? []).map(x => ({ id: x.nome, nome: x.nome })))
+      setAprs((a.data ?? []).sort(porNumero).map(x => ({ id: x.id, nome: `${x.numero} ${x.nome}` })))
+    })
+  }, [])
+  if (!aprs) return <p>Carregando…</p>
+  return (
+    <Cadastro tabela="tarefas_padrao" ordem="ordem" edita={pode('cad_padrao')} rotuloNovo="Nova tarefa" titulo="Tarefa padrão" novo={{ ativo: true, unidade: 'VERBA', ordem: 999 }}
+      explica="Lista que a aba Mão de obra oferece para cada obra, sem horas. Mudar aqui não altera obras que já têm as tarefas."
+      campos={[
+        { chave: 'nome', nome: 'Tarefa', obrigatorio: true, largo: true },
+        { chave: 'apropriacao_padrao_id', nome: 'Apropriação', tipo: 'escolha', opcoes: aprs, obrigatorio: true, largo: true },
+        { chave: 'unidade', nome: 'Quantidade', tipo: 'escolha', opcoes: unidades, obrigatorio: true },
+        { chave: 'obs', nome: 'Produtividade de referência', dica: 'Ex.: 1 oficial faz 1 pavimento por dia', largo: true },
+      ]} />
   )
 }

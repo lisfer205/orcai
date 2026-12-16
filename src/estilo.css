@@ -410,3 +410,59 @@ td.num small.conta { max-width: 7rem; margin-left: auto; overflow: hidden; text-
 .anexo-feedback { max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid var(--borda); display: block; margin-bottom: .5rem; }
 .resposta { background: var(--azul-claro); border-radius: 8px; padding: .5rem .7rem; }
 .responder .larga { flex: 3; }
+
+/* ---------- Mão de obra ---------- */
+main:has(.histo) { max-width: 1900px; }
+.segmentos.rola { max-width: 100%; overflow-x: auto; }
+.linha > label.largo { flex: 1 1 100%; }
+.sem-borda { border: 0; padding: 0; margin: 0; min-width: 0; }
+.sem-borda textarea { width: 100%; }
+.mo-titulo { padding: .2rem; }
+.acoes + .cartao.sub { margin-top: .9rem; }
+button.secundario.mo-incluir { margin: .5rem 0 0; }
+.mo-acoes { flex-wrap: wrap; margin-bottom: .7rem; }
+.mo-acoes button.mini { margin: 0; }
+.mo-filtro { align-items: center; margin-bottom: .5rem; }
+.mo-filtro .busca { max-width: 420px; }
+.mo-filtro select { min-width: 0; max-width: 100%; }
+.mo-jornada { align-items: flex-start; }
+.mo-jornada .campo { flex: 0 0 120px; min-width: 0; }
+.mo-jornada p { flex: 1 1 320px; margin: 1.3rem 0 0; }
+.histo { overflow: auto; max-height: 74vh; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); margin-bottom: .6rem; }
+.histo table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.histo th, .histo td { padding: .2rem .5rem; }
+.histo thead th { z-index: 3; top: 0; white-space: nowrap; }
+.histo .mes { text-align: center; font-size: .76rem; font-weight: 500; min-width: 3.3rem; }
+.histo .fixa { position: sticky; left: 0; z-index: 2; width: 330px; min-width: 330px; max-width: 330px; background: var(--cartao); border-right: 1px solid var(--borda); }
+.histo thead .fixa { z-index: 4; background: var(--cabecalho-tabela); }
+.histo tr.divisa th { position: static; border-top: 1px solid var(--borda); }
+.histo tr.divisa th.fixa { position: sticky; background: var(--cabecalho-tabela); }
+.histo tr.barras td { vertical-align: bottom; text-align: center; height: 74px; padding: .2rem .25rem; }
+.histo tr.barras td.fixa { text-align: left; vertical-align: middle; }
+.histo .barra { display: block; background: var(--azul); border-radius: 4px 4px 0 0; margin: 0 auto; width: 70%; max-width: 24px; }
+.histo tr.barras b { font-size: .78rem; font-weight: 600; }
+.histo .cel { text-align: center; padding: 0; }
+.histo .cel.soma { color: var(--sutil); }
+.mo-funcoes .num input { width: 9rem; }
+.histo .cel button { display: block; width: 100%; height: 26px; min-height: 26px; padding: 0 .2rem; background: none; color: inherit; font: inherit; border-radius: 0; }
+.histo .cel button:hover { background: var(--azul-claro); filter: none; }
+.histo .cel input { width: 100%; min-width: 3.3rem; min-height: 26px; padding: 0 .2rem; text-align: center; border-radius: 0; font-size: .84rem; }
+.histo .cel.ativa { min-width: 5rem; }
+.histo .ajustada, .amostra.ajustada { text-decoration: underline dotted; text-underline-offset: 3px; font-weight: 600; }
+.histo .ajustada button { text-decoration: inherit; }
+.histo .falta, .amostra.falta { color: var(--vermelho); font-weight: 600; }
+.histo tr.tarefa:hover td { background: var(--fundo); }
+.histo tr.tarefa.aberta td { font-weight: 600; background: var(--azul-claro); }
+.histo tr.tarefa.alvo td { background: var(--amarelo); }
+button.mo-nome { display: flex; align-items: center; gap: .3rem; width: 100%; background: none; color: inherit; font: inherit; text-align: left; min-height: 24px; padding: 0; }
+button.mo-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.mo-nome svg { flex-shrink: 0; }
+button.mo-nome:hover { filter: none; color: var(--azul); }
+.histo tr.aberta button.mo-nome span { white-space: normal; }
+.mo-detalhe .fixa > a, .mo-detalhe .fixa > span { display: block; }
+.mo-detalhe .obs { text-align: left; white-space: normal; max-width: 600px; }
+.histo tr.mo-funcao .fixa { padding-left: 1.9rem; }
+.histo tr.mo-funcao.sem .fixa { color: var(--sutil); }
+@media (max-width: 700px) {
+  .histo .fixa { width: 170px; min-width: 170px; max-width: 170px; }
+}

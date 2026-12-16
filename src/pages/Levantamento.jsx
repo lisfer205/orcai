@@ -11,6 +11,7 @@ import Multiplicador from '../components/Multiplicador'
 import ColarExcel from '../components/ColarExcel'
 import CopiarDe from '../components/CopiarDe'
 import Itens from '../components/Itens'
+import { TarefasDaApropriacao } from '../components/Tarefas'
 import { EditarApropriacao, EditarSub, Verba } from '../components/FormulariosLev'
 
 const ICONE = { a_fazer: Circle, fazendo: CircleDot, pronta: CircleCheck, nao_se_aplica: Ban }
@@ -69,7 +70,7 @@ export default function Levantamento({ rev, aoMudar }) {
                     <button type="button" key={a.id} className={`lev-apr ${a.id === sel?.id ? 'sel' : ''} ${a.situacao}`} onClick={() => ir(`/obras/${rev.obra_id}/levantamento/${a.numero}`)}>
                       <Icone size={15} className="situacao" aria-label={SITUACOES[a.situacao]} />
                       <span className="nome">{a.numero} {a.nome}</span>
-                      <span className="valor">{a.pendencias > 0 && <TriangleAlert size={13} className="alerta" aria-label={`${a.pendencias} pendências`} />}{a.itens ? num(a.total, 0) : '–'}</span>
+                      <span className="valor">{a.pendencias > 0 && <TriangleAlert size={13} className="alerta" aria-label={`${a.pendencias} pendências`} />}{a.itens || a.tarefas ? num(a.total, 0) : '–'}</span>
                     </button>
                   )
                 })}
@@ -93,8 +94,10 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
   const [busca] = useSearchParams()
   const alvoSub = +busca.get('sub') || null
   const alvoItem = +busca.get('item') || null
+  const alvoTarefa = +busca.get('tarefa') || null
   const [subs, setSubs] = useState(null)
   const [itens, setItens] = useState([])
+  const [maoObra, setMaoObra] = useState(0)
   const [abertas, setAbertas] = useState(new Set())
   const [janela, setJanela] = useState(null)      // 'nova' | 'copiar' | 'editar'
   const [erro, setErro] = useState('')
@@ -165,7 +168,7 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
   }
 
   const indicador = parametros.find(p => p.id === apr.indicador_id)
-  const total = totais.material + totais.servico
+  const total = totais.material + totais.servico + maoObra
   const proximaOrdem = Math.max(0, ...(subs ?? []).map(s => s.ordem)) + 1
   return (
     <>
@@ -182,6 +185,7 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
         <dl className="numeros">
           <div><dt>Material</dt><dd>{brl(totais.material)}</dd></div>
           {totais.servico > 0 && <div><dt>Serviço</dt><dd>{brl(totais.servico)}</dd></div>}
+          {maoObra > 0 && <div><dt>Mão de obra</dt><dd>{brl(maoObra)}</dd></div>}
           {indicador?.valor > 0 && indicador.nome !== 'VERBA' && <div><dt title={`${qtd(indicador.valor)} no total`}>Por {indicador.nome.toLowerCase()}</dt><dd>{brl(total / indicador.valor)}</dd></div>}
           <div className="forte"><dt>Total</dt><dd>{brl(total)}</dd></div>
         </dl>
@@ -206,6 +210,7 @@ function Apropriacao({ apr, rev, parametros, usuarios, aoMudar, aoMudarJa }) {
           <button type="button" className="secundario com-icone" onClick={() => setJanela('copiar')}><Copy size={16} /> Copiar de…</button>
         </div>
       )}
+      {subs && <TarefasDaApropriacao apr={apr} rev={rev} parametros={parametros} edita={edita} alvo={alvoTarefa} aoMudar={aoMudar} aoCarregar={setMaoObra} />}
       {janela === 'nova' && (
         <EditarSub parametros={parametros} aoFechar={() => setJanela(null)} salvar={async f => {
           const { data, error } = await supabase.from('subapropriacoes').insert({ ...f, apropriacao_id: apr.id, ordem: proximaOrdem }).select('id').single()
@@ -258,7 +263,7 @@ function Sub({ sub, itens, parametros, edita, rev, alvoItem, aberta, aoAbrir, re
         </button>
         <span className="sub-total">
           {pend > 0 && <span className="pendente"><TriangleAlert size={14} /> {pend}</span>}
-          <span className="sutil pequeno">{itens.length} itens</span> <b>{brl(total)}</b>
+          <span className="sutil pequeno">{itens.length} {itens.length === 1 ? 'item' : 'itens'}</span> <b>{brl(total)}</b>
         </span>
         {edita && (
           <span className="sub-acoes">

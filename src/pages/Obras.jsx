@@ -46,7 +46,7 @@ export default function Obras() {
               <span className="sutil pequeno">
                 {o.area_construida > 0 && <>R$ {num(o.total / o.area_construida, 0)}/m² · </>}
                 {o.aptos > 0 && <>{brl0(o.total / o.aptos)}/apto · </>}
-                {num(o.itens, 0)} itens
+                {num(o.itens, 0)} itens{o.tarefas > 0 && `, ${num(o.tarefas, 0)} tarefas`}
               </span>
               {o.pendencias > 0 && <span className="pendente"><TriangleAlert size={14} /> {num(o.pendencias, 0)} pendências</span>}
             </Link>
@@ -54,7 +54,6 @@ export default function Obras() {
           </div>
         ))}
       </div>
-      {visiveis.length > 0 && <p className="sutil pequeno">Os valores ainda não incluem a mão de obra, que entra na próxima etapa do sistema.</p>}
       {janela === 'nova' && <NovaObra aoFechar={() => setJanela(null)} />}
       {janela && janela !== 'nova' && <EditarObra obra={janela} aoFechar={() => setJanela(null)} aoSalvar={() => { setJanela(null); carregar() }} />}
     </>
@@ -124,7 +123,7 @@ function EditarObra({ obra, aoFechar, aoSalvar }) {
       </form>
       {confirma != null && (
         <div className="painel">
-          <p>Apaga a obra com <b>{num(obra.itens, 0)} itens</b> de levantamento. Não dá para desfazer. Para só esconder, desligue "Obra ativa".</p>
+          <p>Apaga a obra com <b>{num(obra.itens, 0)} itens</b> de levantamento e <b>{num(obra.tarefas, 0)} tarefas</b> de mão de obra. Não dá para desfazer. Para só esconder, desligue "Obra ativa".</p>
           <label>Digite o nome da obra para confirmar<input value={confirma} onChange={e => setConfirma(e.target.value)} autoFocus /></label>
           <button type="button" className="perigo-cheio" disabled={confirma.trim() !== obra.obra} onClick={excluir}>Excluir tudo</button>
         </div>
