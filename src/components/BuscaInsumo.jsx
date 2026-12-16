@@ -26,7 +26,7 @@ export default function BuscaInsumo({ aoEscolher, placeholder = 'Incluir insumo:
   }
   return (
     <div className="busca-insumo">
-      <input ref={refCampo} value={texto} placeholder={insumos ? placeholder : 'Carregando a base…'} disabled={!insumos}
+      <input ref={refCampo} value={texto} placeholder={placeholder}
         aria-label="Buscar insumo na base" autoFocus={autoFoco}
         onChange={e => { setTexto(e.target.value); setPos(0); setAberta(true) }}
         onFocus={() => setAberta(true)} onBlur={() => setTimeout(() => setAberta(false), 150)} onKeyDown={tecla} />
@@ -39,7 +39,7 @@ export default function BuscaInsumo({ aoEscolher, placeholder = 'Incluir insumo:
               <small>{i.codigo} · {i.unidade} · {i.preco ? `${brl(i.preco)} (${mesAno(i.mes_preco)})` : 'sem preço'}</small>
             </button>
           ))}
-          {!achados.length && <p className="sutil pequeno">Nada na base com essas palavras. Se o insumo é novo, cadastre em Base de preços.</p>}
+          {!achados.length && <p className="sutil pequeno">{insumos ? 'Nada na base com essas palavras. Se o insumo é novo, cadastre em Base de preços.' : 'Carregando a base…'}</p>}
         </div>
       )}
     </div>

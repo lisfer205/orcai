@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Ban, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, ClipboardPaste, Copy, CopyPlus, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { carregarInsumos } from '../lib/base'
 import { brl, brl0, buscarTudo, normalizar, num, porNumero, qtd, SITUACOES } from '../lib/util'
 import { BotaoIcone, Chave } from '../components/ui'
 import BuscaInsumo from '../components/BuscaInsumo'
@@ -29,6 +30,7 @@ export default function Levantamento({ rev, aoMudar }) {
     const { data, error } = await supabase.from('apropriacoes_calc').select('*').eq('revisao_id', rev.id).order('id')
     error ? setErro(msgErro(error)) : setLista(data.sort(porNumero))
   }, [rev.id])
+  useEffect(() => { carregarInsumos().catch(() => {}) }, [])   // a busca já encontra a base pronta
   useEffect(() => {
     carregar()
     supabase.from('disciplinas').select('*').order('numero').then(({ data }) => setDisciplinas(data ?? []))
