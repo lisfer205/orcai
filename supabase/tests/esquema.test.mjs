@@ -157,6 +157,8 @@ await t('mês fora do período é recusado', A, horas([T[0], F[0], 4, '1']), { e
 await t('horas negativas são recusadas', A, horas([T[0], F[0], 1, '-5']), { erro: 'negativas' })
 // 193,6 h = 1 pessoa exata; 200 h = 2. Ajudante: 1, 0, 1 → mantém 1 no mês do meio
 await t('pessoas = horas ÷ 193,6 para cima, e queda de um mês mantém a equipe', A, `select string_agg(pessoas::text, ' ' order by funcao_id, mes) from equipe_calc where revisao_id = 1`, { igual: '1 1 2 1 1 1' })
+// sem isso, com estatísticas velhas, o Postgres refaz o histograma para cada tarefa e passa do limite de 8 s
+await t('o histograma é somado uma vez só por consulta', null, `select (length(d) - length(replace(d, 'AS MATERIALIZED', ''))) / 15 from pg_get_viewdef('tarefas_calc'::regclass) d`, { igual: 2 })
 await t('custo da equipe: 4 × 9.000 + 3 × 6.000', A, `select custo_equipe::float from mao_obra_calc where revisao_id = 1`, { igual: 54000 })
 await t('custo das horas e ociosidade', A, `select round(custo_horas, 2)::float h, round(ociosidade, 2)::float o from mao_obra_calc where revisao_id = 1`, { check: r => r[0].h === 26045.45 && r[0].o === 27954.55 })
 await t('as tarefas somam a equipe inteira', A, `select round(sum(total), 6)::float from tarefas_calc where revisao_id = 1`, { igual: 54000 })
