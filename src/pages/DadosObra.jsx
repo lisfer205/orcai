@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { mesAno, num, paraNumero, paraTexto, qtd } from '../lib/util'
+import { EH_CONTA, mesAno, num, paraNumero, paraTexto, qtd } from '../lib/util'
 import { BotaoIcone, Chave } from '../components/ui'
 
 const TIPOS = [
@@ -153,7 +153,7 @@ function Parametro({ p, edita, aoMudar }) {
     error ? setErro(msgErro(error)) : aoMudar()
   }
   const somavel = p.chave && !['area_construida', 'tempo_obra'].includes(p.chave)
-  const conta = !p.automatico && /[-+*/x×(]/.test(salvo)
+  const conta = !p.automatico && EH_CONTA.test(salvo)
   return (
     <div className="parametro">
       <span className="nome">{p.nome} <small>{p.unidade}</small></span>

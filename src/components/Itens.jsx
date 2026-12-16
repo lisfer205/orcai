@@ -1,7 +1,7 @@
-import { memo, useEffect, useRef, useState } from 'react'
-import { Link2, Trash2 } from 'lucide-react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link2, MessageSquare, MessageSquareText, Trash2 } from 'lucide-react'
 import { supabase, msgErro } from '../lib/supabase'
-import { brl, mesAno, num, paraNumero, paraTexto, pct, PROBLEMAS, qtd } from '../lib/util'
+import { brl, EH_CONTA, mesAno, num, paraNumero, paraTexto, pct, PROBLEMAS, qtd } from '../lib/util'
 import { BotaoIcone, Janela } from './ui'
 import Multiplicador from './Multiplicador'
 import BuscaInsumo from './BuscaInsumo'
@@ -49,7 +49,7 @@ export default function Itens({ itens, parametros, edita, rev, multSub, focar, a
         <table>
           <thead><tr>
             <th>Insumo</th><th className="num">Qtd</th><th className="num">Mult</th><th className="num">Perda</th><th>Un</th>
-            <th className="num">Qtd total</th><th className="num">Preço</th><th className="num">Total</th>{edita && <th />}
+            <th className="num">Qtd total</th><th className="num">Preço</th><th className="num">Total</th><th />
           </tr></thead>
           <tbody ref={corpo}>
             {itens.map(i => <Linha key={i.id} item={i} edita={edita} alvo={i.id === alvo} acoes={acoes} />)}
@@ -60,6 +60,7 @@ export default function Itens({ itens, parametros, edita, rev, multSub, focar, a
       {tipo === 'perda' && <Perda item={item} salvar={c => salvar(item.id, c)} aoFechar={fechar} />}
       {tipo === 'preco' && <Preco item={item} rev={rev} edita={edita} aoFechar={fechar} salvarVerba={c => salvar(item.id, c)}
         aoSalvar={() => recarregarItens(itens.filter(i => i.insumo_id === item.insumo_id).map(i => i.id))} />}
+      {tipo === 'obs' && <Observacao item={item} edita={edita} salvar={c => salvar(item.id, c)} aoFechar={fechar} />}
       {tipo === 'trocar' && (
         <Janela titulo="Trocar insumo" aoFechar={fechar} largura={560}>
           <p>Hoje: <b>{item.nome}</b></p>
@@ -80,7 +81,10 @@ const Linha = memo(function Linha({ item, edita, alvo, acoes }) {
   const [texto, setTexto] = useState(salvo)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [focado, setFocado] = useState(false)
+  const campo = useRef(null)
   useEffect(() => { setTexto(salvo); setErro('') }, [salvo])
+  useLayoutEffect(() => { if (focado) campo.current?.select() }, [focado])
 
   async function gravar() {
     if (texto.trim() === salvo) return setErro('')
@@ -88,7 +92,9 @@ const Linha = memo(function Linha({ item, edita, alvo, acoes }) {
     const falha = await acoes.current.salvar(item.id, { qtd_texto: texto.trim() || null })
     setSalvando(false); setErro(falha ?? '')
   }
-  const ehConta = /[-+*/x×(]/.test(salvo.replace(/^=/, ''))
+  // como no Excel: fora do campo aparece o resultado; dentro, a conta
+  const ehConta = EH_CONTA.test(salvo) && item.qtd != null
+  const mostrarResultado = ehConta && !focado && texto === salvo
   const falta = p => item.problemas.includes(p)
   const ligar = falta('sem_codigo')
   return (
@@ -103,14 +109,16 @@ const Linha = memo(function Linha({ item, edita, alvo, acoes }) {
         </td>
         <td className="num">
           {edita ? (
-            <input className={`qtd ${erro ? 'ruim' : ''}`} value={texto} inputMode="text" aria-label={`Quantidade de ${item.nome}`}
-              onChange={e => setTexto(e.target.value)} onFocus={e => e.target.select()} onBlur={gravar}
+            <input ref={campo} className={`qtd ${erro ? 'ruim' : ''}`} value={mostrarResultado ? qtd(item.qtd) : texto} inputMode="text" aria-label={`Quantidade de ${item.nome}`}
+              title={ehConta ? `Conta: ${salvo}` : 'Aceita conta: 10*2 ou (10/2)+(5^2)'}
+              onChange={e => setTexto(e.target.value)} onFocus={() => setFocado(true)} onBlur={() => { setFocado(false); gravar() }}
+              onMouseDown={e => { if (!focado) { e.preventDefault(); e.currentTarget.focus() } }}   // o 1º clique seleciona tudo
               onKeyDown={e => {
                 if (e.key === 'Enter') { e.preventDefault(); acoes.current.proximo(item.id) }
                 if (e.key === 'Escape') { setTexto(salvo); setErro('') }
               }} />
-          ) : salvo}
-          {ehConta && texto === salvo && <small>= {qtd(item.qtd)}</small>}
+          ) : ehConta ? qtd(item.qtd) : salvo}
+          {ehConta && texto === salvo && <small className="conta" title={salvo}>{focado ? `= ${qtd(item.qtd)}` : salvo.replace(/^=/, '')}</small>}
         </td>
         <td className="num">
           <button type="button" className={`texto ${item.mult_proprio ? 'proprio' : ''}`} disabled={!edita} onClick={() => acoes.current.abrir('mult', item)}
@@ -129,17 +137,42 @@ const Linha = memo(function Linha({ item, edita, alvo, acoes }) {
             title={item.preco_motivo ?? 'Ver de onde vem o preço'}>{item.preco_unit ? num(item.preco_unit, item.preco_unit < 1 ? 4 : 2) : 'sem preço'}</button>
         </td>
         <td className="num forte">{num(item.total)}</td>
-        {edita && (
-          <td className="fim">
-            {ligar && <BotaoIcone icone={Link2} titulo="Ligar a um insumo da base" aoClicar={() => acoes.current.abrir('trocar', item)} tamanho={15} tabIndex={-1} />}
-            <BotaoIcone icone={Trash2} titulo="Excluir item" perigo aoClicar={() => acoes.current.excluir(item)} tamanho={15} tabIndex={-1} />
-          </td>
-        )}
+        <td className="fim">
+          {edita && ligar && <BotaoIcone icone={Link2} titulo="Ligar a um insumo da base" aoClicar={() => acoes.current.abrir('trocar', item)} tamanho={15} tabIndex={-1} />}
+          {(edita || item.obs) && <BotaoIcone icone={item.obs ? MessageSquareText : MessageSquare} titulo={item.obs ? `Observação: ${item.obs}` : 'Escrever observação'}
+            className={item.obs ? 'com-obs' : ''} aoClicar={() => acoes.current.abrir('obs', item)} tamanho={16} tabIndex={-1} />}
+          {edita && <BotaoIcone icone={Trash2} titulo="Excluir item" perigo aoClicar={() => acoes.current.excluir(item)} tamanho={15} tabIndex={-1} />}
+        </td>
       </tr>
       {erro && <tr className="linha-erro"><td colSpan={9}>{erro}</td></tr>}
     </>
   )
 })
+
+function Observacao({ item, edita, salvar, aoFechar }) {
+  const [texto, setTexto] = useState(item.obs ?? '')
+  const [erro, setErro] = useState('')
+  async function gravar(obs) {
+    const falha = await salvar({ obs })
+    falha ? setErro(falha) : aoFechar()
+  }
+  return (
+    <Janela titulo={`Observação · ${item.nome}`} aoFechar={aoFechar}>
+      {!edita ? <p className="texto-feedback">{item.obs}</p> : (
+        <form onSubmit={e => { e.preventDefault(); gravar(texto.trim() || null) }}>
+          <textarea rows={5} maxLength={2000} value={texto} onChange={e => setTexto(e.target.value)} aria-label="Observação" autoFocus
+            placeholder="Ex.: medido na prancha HID-03, conferir na revisão do projeto"
+            onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); gravar(texto.trim() || null) } }} />
+          {erro && <p className="erro">{erro}</p>}
+          <div className="acoes">
+            <button>Salvar</button>
+            {item.obs && <button type="button" className="secundario" onClick={() => gravar(null)}>Apagar observação</button>}
+          </div>
+        </form>
+      )}
+    </Janela>
+  )
+}
 
 function Perda({ item, salvar, aoFechar }) {
   const [valor, setValor] = useState(paraTexto(+(item.perda * 100).toFixed(4)))

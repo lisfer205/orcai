@@ -382,3 +382,31 @@ input.qtd { width: 7rem !important; }
 .chips { margin-bottom: .6rem; }
 .login-tema { position: fixed; top: .75rem; right: .75rem; }
 .login img { align-self: center; }
+
+/* ---------- Observação do item e conta na quantidade ---------- */
+button.icone.com-obs { color: var(--azul); background: var(--azul-claro); }
+td.num small.conta { max-width: 7rem; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Feedbacks ---------- */
+.upload {
+  border: 2px dashed var(--borda); border-radius: var(--raio); padding: 1.1rem; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; color: var(--sutil);
+  transition: border-color .15s, background .15s;
+}
+.upload:hover, .upload.sobre, .upload:focus-visible { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); outline: none; }
+.upload span { color: var(--texto); font-weight: 600; }
+.upload small { font-size: .8rem; }
+.arquivo-escolhido { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem .6rem; border: 1px solid var(--borda); border-radius: 8px; }
+.status { font-size: .75rem; padding: .1rem .5rem; border-radius: 99px; background: var(--azul-claro); color: var(--azul); white-space: nowrap; }
+.lanc-topo .status { margin-left: auto; }
+.status.fb-em_analise { background: var(--amarelo); color: var(--texto); }
+.status.fb-feito { background: var(--ok-fundo); color: var(--verde); }
+.status.fb-nao_vai_ser_feito { background: transparent; color: var(--sutil); }
+.fb-tipo.problema { color: var(--vermelho); }
+.fb-tipo.ideia { color: var(--azul); }
+.texto-feedback { white-space: pre-wrap; overflow-wrap: anywhere; }
+.anexo-previa { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .6rem; }
+.anexo-previa img { max-height: 180px; max-width: 100%; object-fit: contain; border-radius: 8px; border: 1px solid var(--borda); align-self: flex-start; }
+.anexo-feedback { max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid var(--borda); display: block; margin-bottom: .5rem; }
+.resposta { background: var(--azul-claro); border-radius: 8px; padding: .5rem .7rem; }
+.responder .larga { flex: 3; }

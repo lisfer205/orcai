@@ -60,3 +60,9 @@ export const PROBLEMAS = {
   indicador_zero:     { nome: 'Indicador da apropriação sem valor', curto: 'indicador zero', como: 'Sem ele não há preço unitário. Preencha o parâmetro em Dados da obra.' },
   aptos_diferentes:   { nome: 'Quantidade de aptos não fecha', curto: 'aptos',          como: 'A soma das torres e a soma dos tipos de apto são diferentes.', grave: true },
 }
+
+// tem conta no texto digitado? (um número negativo sozinho não é conta)
+export const EH_CONTA = /[+*/x×^²³(]|[\d)]\s*-/i
+
+// '2026-12-16T17:44:30Z' → '16/12/26 14:44'
+export const dataHora = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '')

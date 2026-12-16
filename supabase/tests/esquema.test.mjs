@@ -31,11 +31,13 @@ async function t(nome, uid, q, { erro, check, igual } = {}) {
 
 // --- Contas digitadas
 for (const [texto, valor] of [['8*2+3', 19], ['=8*2+3', 19], ['12,5*4', 50], ['1.234,56', 1234.56], [',5', 0.5], ['35.5', 35.5],
-  ['10/4', 2.5], ['1/2', 0.5], ['(2+3)*4', 20], ['3x4', 12], ['', null], ['-2+5', 3], ['2*-3', -6]]) {
+  ['10/4', 2.5], ['1/2', 0.5], ['(2+3)*4', 20], ['3x4', 12], ['', null], ['-2+5', 3], ['2*-3', -6],
+  ['10*2', 20], ['(10/2)+(5^2)', 30], ['5²', 25], ['2³+1', 9], ['2*3^2', 18], ['9^0,5', 3], ['(1+1)^10', 1024], ['(10 / 2) + (5 ^ 2)', 30]]) {
   await t(`conta "${texto}"`, null, `select calcular('${texto}')::float`, { igual: valor })
 }
 for (const [texto, erro] of [['1.234', 'ambíguo'], ['1/0', 'zero'], ['2+', 'inválida'], ['abc', 'inválida'], ['1;drop table itens', 'inválida'],
-  ['1--1', 'inválida'], ['1/*2', 'inválida'], ['1,2,3', 'inválido'], ['select 1', 'inválida'], ['()', 'inválida']]) {
+  ['1--1', 'inválida'], ['1/*2', 'inválida'], ['1,2,3', 'inválido'], ['select 1', 'inválida'], ['()', 'inválida'],
+  ['9^999', 'simples'], ['2^(3)', 'simples'], ['2^', 'simples'], ['^2', 'inválida'], ['99^99', 'grande'], ['((9^99)^99)^99', 'inválida|grande'], ['2^1.234', 'simples']]) {
   await t(`conta "${texto}" é recusada`, null, `select calcular('${texto}')`, { erro })
 }
 
@@ -119,6 +121,11 @@ await t('  … lança', A, `insert into itens (subapropriacao_id, insumo_id, qtd
 await t('  … aparece', A, `select count(*)::int from pendencias where problema = 'sem_sienge' and apropriacao_id = 2`, { igual: 1 })
 await t('parâmetro em uso não pode ser apagado', A, `delete from tipos_apto where nome = 'Canto'`, { erro: 'foreign key' })
 
+// --- Observação
+await t('observação no item', A, `update itens set obs = 'Conferir no projeto R03' where id = 1`)
+await t('  … aparece no levantamento', A, `select obs from itens_calc where id = 1`, { igual: 'Conferir no projeto R03' })
+await t('visualizador NÃO escreve observação', V, `update itens set obs = 'x' where id = 1 returning id`, { check: r => r.length === 0 })
+
 // --- Copiar
 await t('copia sub na mesma obra', A, `select copiar_sub(1, 3, 'Cópia') > 0`, { igual: true })
 await t('  … com o mesmo total', A, `select (select sum(total) from itens_calc where subapropriacao_id = 1) = (select sum(total) from itens_calc where subapropriacao_id = (select id from subapropriacoes where nome = 'CÓPIA'))`, { igual: true })
@@ -139,9 +146,23 @@ await t('ninguém reabre revisão pelo site', G, `update revisoes set situacao =
 await t('histórico guarda o autor', G, `select count(*) > 0 from historico where tabela = 'itens' and usuario = '${A}'`, { igual: true })
 await t('orçamentista NÃO lê o histórico', A, `select count(*)::int from historico`, { igual: 0 })
 await t('Beto não vira gestor sozinho', B, `update usuarios set perfil_id = 1 where id = '${B}' returning id`, { check: r => r.length === 0 })
+
+// --- Feedbacks
+await t('manda feedback (tenta já marcar como feito)', A, `insert into feedbacks (tipo, texto, tela, status) values ('problema', 'botão não funciona', '/obras', 'feito') returning status`, { igual: 'novo' })
+await t('outra pessoa NÃO vê o feedback', B, `select count(*)::int from feedbacks`, { igual: 0 })
+await t('quem mandou NÃO responde', A, `update feedbacks set status = 'feito' returning id`, { check: r => r.length === 0 })
+await t('conta não liberada NÃO manda feedback', X, `insert into feedbacks (tipo, texto) values ('ideia', 'oi')`, { erro: 'row-level|foreign key' })
+await db.exec(`insert into usuario_permissoes values ('${B}', 'feedbacks', 'dar')`)
+await t('quem responde NÃO edita o texto', B, `update feedbacks set texto = 'mudei', status = 'em_analise' returning texto`, { igual: 'botão não funciona' })
+await t('quem responde NÃO exclui', B, `delete from feedbacks returning id`, { check: r => r.length === 0 })
+await t('gestor responde', G, `update feedbacks set status = 'feito', resposta = 'corrigido' returning respondido_por`, { igual: G })
+await t('  … e quem mandou vê a resposta', A, `select resposta from feedbacks`, { igual: 'corrigido' })
+await t('gestor exclui feedback', G, `delete from feedbacks returning id`, { check: r => r.length === 1 })
+
 await t('gestor exclui obra com tudo dentro', G, `delete from obras where id = 1 returning id`, { igual: 1 })
 await t('  … sem deixar itens soltos', null, `select count(*)::int from itens where revisao_id = 1`, { igual: 0 })
-await t('visitante sem login não lê nada', null, `select has_table_privilege('anon','itens','select') or has_table_privilege('anon','itens_calc','select') or has_table_privilege('anon','insumos','select')`, { igual: false })
+await t('visitante sem login não lê nada', null, `select has_table_privilege('anon','itens','select') or has_table_privilege('anon','itens_calc','select') or has_table_privilege('anon','insumos','select') or has_table_privilege('anon','feedbacks','select')`, { igual: false })
+await t('permissão de editar não roda na leitura (deixaria lento)', null, `select count(*)::int from pg_policies where schemaname = 'public' and cmd in ('ALL', 'SELECT') and qual like '%pode_editar%'`, { igual: 0 })
 await t('toda tabela tem RLS', null, `select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`, { igual: 0 })
 
 console.log(`\n${ok} ok, ${falhas} falha(s)`)
