@@ -466,3 +466,7 @@ button.mo-nome:hover { filter: none; color: var(--azul); }
 @media (max-width: 700px) {
   .histo .fixa { width: 170px; min-width: 170px; max-width: 170px; }
 }
+
+/* Aviso: o sistema foi para o site Sistemas da Instalações */
+.mudou { background: #ffd54a; color: #2b2200; padding: .7rem 1rem; text-align: center; }
+.mudou a { color: #1b3a6b; font-weight: 700; }

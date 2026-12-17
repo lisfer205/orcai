@@ -27,6 +27,10 @@ export default function App() {
   }
   return (
     <AuthProvider>
+      <div className="mudou" role="alert">
+        <b>O Orçaí mudou de endereço.</b> O que for alterado aqui não aparece no novo.{' '}
+        <a href="https://lisfer205.github.io/installation-systems/#/orcai">Abrir o novo</a>, com o usuário e a senha do site principal.
+      </div>
       <HashRouter>
         <Portao />
       </HashRouter>
